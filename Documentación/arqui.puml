@@ -1,0 +1,115 @@
+@startuml
+title Arquitectura lógica - Frontend, Backend y Base de Datos
+
+package "Cliente (Navegador)" {
+  [Usuario]
+
+  package "Aplicación Angular" {
+    package "features" {
+      [TareasListPage]
+      [TareaFormPage]
+      [ProyectosListPage]
+      [UsuariosListPage]
+    }
+
+    package "features/tareas/services" {
+      [TareasService (Angular)]
+    }
+
+    package "shared/models" {
+      [TareaModel]
+      [ProyectoModel]
+      [UsuarioModel]
+    }
+
+    package "core/interceptors" {
+      [HttpErrorInterceptor]
+    }
+
+    [Usuario] --> [TareasListPage]
+    [Usuario] --> [TareaFormPage]
+  }
+}
+
+package "Backend Spring Boot\n(com.gestiontareas.proyecto)" {
+  package "controller" {
+    [TareaController]
+    [ProyectoController]
+    [UsuarioController]
+  }
+
+  package "service" {
+    [TareaService]
+    [ProyectoService]
+    [UsuarioService]
+  }
+
+  package "service.impl" {
+    [TareaServiceImpl]
+    [ProyectoServiceImpl]
+    [UsuarioServiceImpl]
+  }
+
+  package "repository" {
+    [TareaRepository]
+    [ProyectoRepository]
+    [UsuarioRepository]
+  }
+
+  package "entity" {
+    [Tarea]
+    [Proyecto]
+    [Usuario]
+  }
+
+  package "dto" {
+    [TareaDTO]
+    [ProyectoDTO]
+    [UsuarioDTO]
+  }
+
+  package "config" {
+    [OpenApiConfig]
+    [GlobalExceptionHandler]
+  }
+}
+
+database "MySQL" as MySQL
+
+' ==== RELACIONES FRONTEND -> BACKEND ====
+
+[TareasListPage] --> [TareasService (Angular)] : usa
+[TareaFormPage] --> [TareasService (Angular)] : usa
+
+[TareasService (Angular)] --> [HttpErrorInterceptor] : pasa por
+[TareasService (Angular)] --> [TareaController] : HTTP REST\n(/api/tareas)
+
+' ==== RELACIONES DENTRO DEL BACKEND ====
+
+[TareaController] --> [TareaService] : usa
+[TareaService] <|.. [TareaServiceImpl] : implementa
+[TareaServiceImpl] --> [TareaRepository] : usa
+[TareaRepository] --> [Tarea] : persiste
+
+[TareaController] --> [TareaDTO] : envía/recibe
+[TareaServiceImpl] --> [TareaDTO] : mapea
+[TareaServiceImpl] --> [Tarea] : mapea
+
+[ProyectoController] --> [ProyectoService]
+[ProyectoService] <|.. [ProyectoServiceImpl]
+[ProyectoServiceImpl] --> [ProyectoRepository]
+[ProyectoRepository] --> [Proyecto]
+[ProyectoController] --> [ProyectoDTO]
+
+[UsuarioController] --> [UsuarioService]
+[UsuarioService] <|.. [UsuarioServiceImpl]
+[UsuarioServiceImpl] --> [UsuarioRepository]
+[UsuarioRepository] --> [Usuario]
+[UsuarioController] --> [UsuarioDTO]
+
+' ==== REPOSITORIOS -> BD ====
+[TareaRepository] --> MySQL
+[ProyectoRepository] --> MySQL
+[UsuarioRepository] --> MySQL
+
+@enduml

@@ -1,0 +1,68 @@
+@startuml
+title Flujo de trabajo - Crear Tarea (Frontend → Backend → BD)
+
+actor Usuario
+
+participant "TareaFormPage\n(Angular Component)" as TareaFormPage
+participant "TareasService\n(Angular)" as NgTareasService
+participant "HttpErrorInterceptor\n(Angular)" as NgInterceptor
+participant "HttpClient\n(Angular)" as HttpClient
+
+participant "TareaController\n(Spring)" as TareaController
+participant "TareaServiceImpl\n(Spring)" as TareaService
+participant "TareaRepository\n(Spring Data JPA)" as TareaRepository
+database "MySQL" as MySQL
+
+== Llenado de formulario en el Frontend ==
+
+Usuario -> TareaFormPage : Ingresa datos de la nueva tarea\n(título, descripción, estado, prioridad,\nproyecto, usuario asignado)
+TareaFormPage -> TareaFormPage : Validación con formulario reactivo\n(required, minLength, etc.)
+
+alt Formulario inválido
+  TareaFormPage -> Usuario : Muestra errores de validación\n(mat-error en los campos)
+else Formulario válido
+  == Envío al Backend ==
+
+  TareaFormPage -> NgTareasService : crearTarea(tareaModel)
+  NgTareasService -> HttpClient : POST /api/tareas\n(tareaDTO en JSON)
+  HttpClient -> NgInterceptor : Interceptor HTTP\n(agrega headers, maneja errores)
+
+  NgInterceptor -> TareaController : POST /api/tareas\n@RequestBody TareaDTO
+
+  == Capa Controller ==
+
+  TareaController -> TareaController : Validación @Valid TareaDTO\n(Spring Validation)
+  alt Error de validación backend
+    TareaController --> NgInterceptor : 400 Bad Request\n{ errores de validación }
+    NgInterceptor -> TareaFormPage : Lanza error procesado
+    TareaFormPage -> Usuario : Muestra mensajes de error\n(snackbar, mensajes en pantalla)
+  else DTO válido
+
+    == Capa Service ==
+
+    TareaController -> TareaService : crear(dto : TareaDTO)
+    TareaService -> TareaService : mapToEntity(dto) : Tarea
+
+    == Capa Repository / BD ==
+
+    TareaService -> TareaRepository : save(tareaEntity)
+    TareaRepository -> MySQL : INSERT INTO tareas (...)
+    MySQL --> TareaRepository : Tarea guardada con id
+    TareaRepository --> TareaService : entidad persistida
+
+    TareaService -> TareaService : mapToDTO(entidad) : TareaDTO\n(con id generado)
+    TareaService --> TareaController : TareaDTO creada
+
+    == Respuesta al Frontend ==
+
+    TareaController --> NgInterceptor : 201 Created\nbody: TareaDTO (JSON)
+    NgInterceptor --> NgTareasService : TareaDTO creada
+    NgTareasService --> TareaFormPage : Observable<TareaDTO>\n(suscripción exitosa)
+
+    TareaFormPage -> TareaFormPage : Navegar a listado o limpiar formulario
+    TareaFormPage -> Usuario : Muestra mensaje\n"Tarea creada correctamente"
+
+  end
+end
+
+@enduml

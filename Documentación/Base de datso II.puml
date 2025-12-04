@@ -1,0 +1,51 @@
+@startuml
+title Modelo físico - Gestión de Tareas y Proyectos (MySQL)
+
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+}
+
+class proyectos << (T, #FFEEEE) >> {
+  + id : BIGINT <<PK, AUTO_INCREMENT>>
+  --
+  nombre : VARCHAR(100) <<NOT NULL>>
+  descripcion : VARCHAR(500)
+  fecha_inicio : DATE
+  fecha_fin : DATE
+  estado : VARCHAR(20) <<NOT NULL>>
+  ' Valores esperados:
+  ' PLANIFICADO, EN_PROGRESO, COMPLETADO, PAUSADO
+}
+
+class usuarios << (T, #EEFFEE) >> {
+  + id : BIGINT <<PK, AUTO_INCREMENT>>
+  --
+  nombre : VARCHAR(100) <<NOT NULL>>
+  email : VARCHAR(150) <<NOT NULL, UNIQUE>>
+}
+
+class tareas << (T, #EEEEFF) >> {
+  + id : BIGINT <<PK, AUTO_INCREMENT>>
+  --
+  titulo : VARCHAR(150) <<NOT NULL>>
+  descripcion : VARCHAR(1000)
+  estado : VARCHAR(20) <<NOT NULL>>
+  ' Valores esperados:
+  ' PENDIENTE, EN_PROGRESO, COMPLETADA, BLOQUEADA
+
+  prioridad : VARCHAR(20) <<NOT NULL>>
+  ' Valores esperados:
+  ' BAJA, MEDIA, ALTA
+
+  fecha_creacion : DATE <<NOT NULL>>
+  fecha_vencimiento : DATE
+  --
+  proyecto_id : BIGINT <<FK, NOT NULL>>
+  usuario_id : BIGINT <<FK, NULLABLE>>
+}
+
+proyectos "1" o-- "0..*" tareas : proyecto_id\nREFERENCES proyectos(id)
+usuarios "1" o-- "0..*" tareas : usuario_id\nREFERENCES usuarios(id)
+
+@enduml
